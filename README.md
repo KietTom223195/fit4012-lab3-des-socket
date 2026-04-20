@@ -133,5 +133,3 @@ CI sẽ kiểm tra:
 - `README.md` đã khai báo **2 thành viên**, **phân công**, **vai trò demo**
 - các file `report-1page.md`, `threat-model-1page.md`, `peer-review-response.md` không còn dòng `TODO_STUDENT`
 - thư mục `logs/` có ít nhất 1 file log thật
-
-Nếu CI đỏ, đừng hoảng. Cứ xem nó như một trợ giảng hơi khó tính nhưng vẫn muốn bạn qua môn.
