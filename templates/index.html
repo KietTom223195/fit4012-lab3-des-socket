@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DES Socket Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="shell">
+        <section class="hero">
+            <div>
+                <p class="eyebrow">FIT4012 Lab 3</p>
+                <h1>DES Socket Dashboard</h1>
+                <p class="lede">Giao diện web để khởi động receiver, gửi bản tin mã hóa DES-CBC và theo dõi ngay kết quả giải mã ở một chỗ.</p>
+            </div>
+            <div class="hero-card">
+                <span class="pill {{ 'live' if state.receiver_running else 'idle' }}">
+                    {{ 'Receiver đang chạy' if state.receiver_running else 'Receiver đang nghỉ' }}
+                </span>
+                <p>{{ state.receiver_status }}</p>
+                {% if state.receiver_error %}
+                <p class="error-text">Lỗi gần nhất: {{ state.receiver_error }}</p>
+                {% endif %}
+            </div>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <section class="flash-stack">
+                    {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        <section class="grid">
+            <article class="panel">
+                <div class="panel-head">
+                    <h2>Khởi động Receiver</h2>
+                    <p>Lắng nghe một kết nối TCP, nhận packet và giải mã plaintext.</p>
+                </div>
+                <form method="post" action="{{ url_for('start_receiver') }}" class="form-grid">
+                    <label>
+                        <span>Host</span>
+                        <input name="host" value="{{ state.receiver_host }}" placeholder="127.0.0.1">
+                    </label>
+                    <label>
+                        <span>Port</span>
+                        <input name="port" type="number" min="1" max="65535" value="{{ state.receiver_port }}">
+                    </label>
+                    <label class="full">
+                        <span>Timeout (giây)</span>
+                        <input name="timeout" type="number" min="1" max="600" value="{{ state.receiver_timeout }}">
+                    </label>
+                    <button type="submit" class="primary">Bật Receiver</button>
+                </form>
+            </article>
+
+            <article class="panel">
+                <div class="panel-head">
+                    <h2>Gửi bản tin</h2>
+                    <p>Sender sẽ tạo DES key, IV, mã hóa message rồi gửi ngay tới receiver.</p>
+                </div>
+                <form method="post" action="{{ url_for('send_message') }}" class="form-grid">
+                    <label>
+                        <span>Server IP</span>
+                        <input name="host" value="127.0.0.1" placeholder="127.0.0.1">
+                    </label>
+                    <label>
+                        <span>Server Port</span>
+                        <input name="port" type="number" min="1" max="65535" value="{{ state.receiver_port }}">
+                    </label>
+                    <label class="full">
+                        <span>Nội dung bản tin</span>
+                        <textarea name="message" rows="5" placeholder="Nhập nội dung cần gửi...">{{ state.last_message }}</textarea>
+                    </label>
+                    <button type="submit" class="accent">Mã hóa và gửi</button>
+                </form>
+            </article>
+        </section>
+
+        <section class="grid">
+            <article class="panel">
+                <div class="panel-head">
+                    <h2>Kết quả Sender</h2>
+                    <p>{{ state.last_sender_status }}</p>
+                </div>
+                {% if state.last_sender_error %}
+                <p class="error-text">{{ state.last_sender_error }}</p>
+                {% endif %}
+                <dl class="kv">
+                    <div>
+                        <dt>Key</dt>
+                        <dd>{{ state.last_key_hex or 'Chưa có dữ liệu.' }}</dd>
+                    </div>
+                    <div>
+                        <dt>IV</dt>
+                        <dd>{{ state.last_iv_hex or 'Chưa có dữ liệu.' }}</dd>
+                    </div>
+                    <div>
+                        <dt>Ciphertext</dt>
+                        <dd>{{ state.last_ciphertext_hex or 'Chưa có dữ liệu.' }}</dd>
+                    </div>
+                </dl>
+            </article>
+
+            <article class="panel">
+                <div class="panel-head">
+                    <h2>Kết quả Receiver</h2>
+                    <p>{{ state.receiver_status }}</p>
+                </div>
+                <dl class="kv">
+                    <div>
+                        <dt>Peer</dt>
+                        <dd>{{ state.last_peer or 'Chưa có kết nối.' }}</dd>
+                    </div>
+                    <div>
+                        <dt>Plaintext</dt>
+                        <dd>{{ state.last_plaintext or 'Chưa nhận được bản tin.' }}</dd>
+                    </div>
+                </dl>
+            </article>
+        </section>
+
+        <section class="grid single">
+            <article class="panel">
+                <div class="panel-head">
+                    <h2>Giải mã thủ công</h2>
+                    <p>Paste lại key, IV và ciphertext theo dạng hex để chứng minh quá trình giải mã độc lập.</p>
+                </div>
+                <form method="post" action="{{ url_for('decrypt_message') }}" class="form-grid">
+                    <label class="full">
+                        <span>Key (hex)</span>
+                        <input name="key_hex" value="{{ state.last_key_hex }}" placeholder="Ví dụ: 3132333435363738">
+                    </label>
+                    <label class="full">
+                        <span>IV (hex)</span>
+                        <input name="iv_hex" value="{{ state.last_iv_hex }}" placeholder="Ví dụ: 6162636465666768">
+                    </label>
+                    <label class="full">
+                        <span>Ciphertext (hex)</span>
+                        <textarea name="ciphertext_hex" rows="4" placeholder="Paste ciphertext dạng hex...">{{ state.last_ciphertext_hex }}</textarea>
+                    </label>
+                    <button type="submit" class="primary">Giải mã ngay</button>
+                </form>
+                <div class="result-box">
+                    <p class="result-title">{{ state.manual_decrypt_status }}</p>
+                    {% if state.manual_decrypt_error %}
+                    <p class="error-text">{{ state.manual_decrypt_error }}</p>
+                    {% endif %}
+                    <div class="kv">
+                        <div>
+                            <dt>Plaintext</dt>
+                            <dd>{{ state.manual_decrypt_plaintext or 'Chưa có kết quả giải mã.' }}</dd>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+    </main>
+</body>
+</html>

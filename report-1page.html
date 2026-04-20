@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Báo cáo 1 trang - Lab 3 DES qua Socket</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm;
+    }
+    :root {
+      --ink: #1f2933;
+      --muted: #52606d;
+      --line: #d9e2ec;
+      --accent: #b44d12;
+      --bg: #fffdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: white;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page {
+      width: 100%;
+      margin: 0 auto;
+      padding: 0;
+    }
+    .topline {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.08;
+    }
+    .lead {
+      margin: 0 0 10px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 13px;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 13px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    section {
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+    section h2 {
+      margin: 0 0 6px;
+      font-size: 13px;
+    }
+    p {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+    .footer {
+      margin-top: 10px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 10.5px;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topline">FIT4012 Lab 3</div>
+    <h1>Báo cáo 1 trang - Hệ thống gửi và nhận dữ liệu mã hóa DES qua Socket</h1>
+    <p class="lead">
+      Bài lab xây dựng mô hình Sender/Receiver qua TCP socket, trong đó Sender tạo DES key 8 byte, IV 8 byte,
+      mã hóa plaintext bằng DES-CBC kết hợp PKCS#7 và gửi packet theo thứ tự
+      <code>key + iv + length + ciphertext</code>. Receiver nhận đúng cấu trúc này, tách header, đọc đủ số byte cần thiết
+      và giải mã lại bản rõ.
+    </p>
+
+    <div class="meta">
+      <div class="card">
+        <h2>Thông tin nhóm</h2>
+        <p>Thành viên 1: Phạm Tuấn Kiệt - MSSV: 1874010152</p>
+        <p>Thành viên 2: Triệu Vũ Nhật Anh - MSSV: 1871020052</p>
+      </div>
+      <div class="card">
+        <h2>Phạm vi và ethics</h2>
+        <p>Chỉ demo trên localhost hoặc mạng nội bộ học tập; không dùng dữ liệu thật; không xem đây là giao thức an toàn để triển khai ngoài đời thực.</p>
+      </div>
+    </div>
+
+    <div class="columns">
+      <section>
+        <h2>1. Quy trình hoạt động</h2>
+        <p>
+          Receiver mở cổng bằng <code>bind()</code>, <code>listen()</code>, <code>accept()</code>. Sender chủ động
+          <code>connect()</code>, mã hóa dữ liệu bằng DES-CBC, pad theo PKCS#7, rồi gửi key, IV, header 4 byte chứa độ dài,
+          và cuối cùng là ciphertext. Receiver dùng <code>parse_header()</code> và <code>recv_exact()</code> để đọc chính xác
+          từng thành phần trước khi gọi <code>decrypt_des_cbc()</code>.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Cài đặt</h2>
+        <p>
+          <code>des_socket_utils.py</code> chứa pad/unpad, encrypt/decrypt, build/parse packet. <code>sender.py</code>
+          phụ trách gửi, <code>receiver.py</code> phụ trách nhận và giải mã. Ngoài ra <code>app.py</code> cung cấp
+          dashboard web để bật receiver, gửi bản tin, xem key/IV/ciphertext và giải mã thủ công trực quan hơn.
+        </p>
+      </section>
+    </div>
+
+    <div class="columns">
+      <section>
+        <h2>3. Kiểm thử và minh chứng</h2>
+        <p>
+          Bộ test hiện có xác nhận happy path, packet contract, pad/unpad, tamper ciphertext, wrong key và web UI.
+          Tổng kết verify hiện tại là <code>10 passed</code>. Minh chứng chạy thật được lưu tại
+          <code>logs/sender-demo.log</code>, <code>logs/receiver-demo.log</code> và <code>logs/receiver-stdout.log</code>.
+        </p>
+        <ul>
+          <li>Sender in ra Key, IV, Ciphertext.</li>
+          <li>Receiver hiển thị plaintext sau giải mã.</li>
+          <li>Hệ thống có timeout, kiểm tra block size và kiểm tra padding.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>4. Rủi ro và hướng cải tiến</h2>
+        <p>
+          Điểm yếu lớn nhất là key và IV được gửi plaintext trên cùng kênh TCP, nên người nghe lén có thể giải mã
+          ciphertext. Giao thức hiện tại cũng chưa có xác thực toàn vẹn và chưa có cơ chế trao đổi khóa an toàn.
+          Nếu triển khai thật, cần thay DES bằng AES-GCM hoặc đặt kênh TLS, kèm xác thực thông điệp và kiểm soát
+          protocol chặt chẽ hơn.
+        </p>
+      </section>
+    </div>
+
+    <p class="footer">
+      Nguồn đề bài: ThS. Lê Thị Thùy Trang, 2026-04-20. Báo cáo này tóm tắt phần cài đặt, kiểm thử và nhận xét bảo mật
+      cho phạm vi học tập của Lab 3.
+    </p>
+  </main>
+</body>
+</html>
